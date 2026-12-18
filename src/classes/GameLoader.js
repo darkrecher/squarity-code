@@ -6,13 +6,12 @@ const URL_PATTERN_TUTORIALS = '/gamedata/tutorials/{externalId}.txt'
 
 
 class gameSpec {
-  constructor(urlTileset, jsonConf, gameCode) {
+  constructor(urlTileset, jsonConf, gameCode, originLocHash) {
     this.urlTileset = urlTileset;
     this.jsonConf = jsonConf;
     this.gameCode = gameCode;
-    this.originLocHash = "";
-  }
-  setOriginLocHash(originLocHash) {
+    // On s'en sert comme identifiant pour le jeu,
+    // pour savoir si on a fermé ou pas sa description.
     this.originLocHash = originLocHash;
   }
 }
@@ -22,7 +21,18 @@ export default Object.freeze({
 
   gameSpec: gameSpec,
 
-  urlGameFromLocHash(locHash) {
+  idAndUrlFromLocHash(locHash = null) {
+
+    if (locHash === null) {
+      locHash = window.location.hash;
+    }
+    if (!locHash) {
+      // Boouuu lala, il aurait fallu utiliser des constantes. Hou comme c'est pas bien !
+      const defaultGameId = '#fetchez_example_magician'
+      const defaultGameUrl = URL_PATTERN_EXAMPLES.replace('{externalId}', 'magician');
+      return [ defaultGameId, defaultGameUrl ];
+    }
+
     // Le paramètre "limit" ne redonne pas toute la fin de la string...
     const locHashSplitted = locHash.split('_');
     if (locHashSplitted.length < 3) {
@@ -53,7 +63,7 @@ export default Object.freeze({
       return null;
     }
 
-    return urlPattern.replace('{externalId}', externalId);
+    return [ locHash, urlPattern.replace('{externalId}', externalId)];
   },
 
   async fetchGameDetails(url) {
@@ -89,8 +99,12 @@ export default Object.freeze({
     };
   },
 
-  getDefaultGameUrl() {
-    return this.URL_PATTERN_EXAMPLES.replace('{externalId}', 'magician');
-  },
+  mustLoadPeriodically() {
+    const locHash = window.location.hash;
+    return (
+      window.location.host.slice(0, 'localhost'.length) == 'localhost'
+      && locHash == '#fetchez_tutorial_currentdev'
+    );
+  }
 
 });

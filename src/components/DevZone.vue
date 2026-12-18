@@ -28,11 +28,16 @@ import gameLoader from '../classes/GameLoader';
 
 export default {
   name: 'DevZone',
+  periodicLoadIndex: 0,
 
   props: {},
 
   mounted() {
     this.$refs.devZone.addEventListener('keydown', this.onKeyDown);
+    if (gameLoader.mustLoadPeriodically()) {
+      console.log('Start the periodic game reload.');
+      setInterval(this.autoReloadCurrentDev, 2000);
+    }
   },
 
   unmounted() {
@@ -54,14 +59,7 @@ export default {
 
     async fetchGameSpecFromLocHash() {
 
-      const locHash = window.location.hash;
-      let urlGame;
-      if (!locHash) {
-        urlGame = gameLoader.getDefaultGameUrl();
-      } else {
-        urlGame = gameLoader.urlGameFromLocHash(locHash);
-      }
-
+      const [idGame, urlGame] = gameLoader.idAndUrlFromLocHash();
       if (urlGame === null) {
         console.log('Le hash de l\'url ne correspond pas à un lien vers une définition de jeu.');
         return null;
@@ -75,8 +73,8 @@ export default {
             gameDetails.urlTileset,
             gameDetails.jsonConf,
             gameDetails.gameCode,
+            idGame,
           )
-          gameSpec.setOriginLocHash(locHash);
           this.$refs.urlTileset.value = gameSpec.urlTileset;
           this.$refs.jsonConf.value = gameSpec.jsonConf;
           this.$refs.gameCode.value = gameSpec.gameCode;
@@ -106,6 +104,17 @@ export default {
         e.preventDefault();
       }
     },
+
+    async autoReloadCurrentDev() {
+      const response = await fetch('/gamedata/tutorials/periodical_load_index.txt');
+      const responseText = await response.text();
+      if (this.periodicLoadIndex === responseText) {
+        return
+      }
+      await this.fetchGameSpecFromLocHash();
+      this.sendGameSpec();
+      this.periodicLoadIndex = responseText;
+    }
 
   },
 };
